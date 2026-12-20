@@ -1,0 +1,68 @@
+{%- comment -%}
+  Portix product card — shared by portix-products and portix-collection.
+
+  Accepts:
+  - product: {Object} the product to render (required)
+  - brand_label: {String} small label above the title (optional)
+  - image_loading: {String} 'lazy' (default) or 'eager'
+
+  Usage:
+  {% render 'px-product-card', product: product, brand_label: 'Portix™ — Lighting' %}
+
+  Structure note: the image link, the add-to-bag form and the text link are
+  siblings. Interactive elements are never nested inside a link.
+{%- endcomment -%}
+
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign loading = image_loading | default: 'lazy'
+-%}
+
+<div class="px-card">
+  <div class="px-card__media">
+    <a href="{{ product.url }}" class="px-card__media-link" tabindex="-1" aria-hidden="true">
+      {%- if product.featured_media -%}
+        {{
+          product.featured_media
+          | image_url: width: 800
+          | image_tag:
+            loading: loading,
+            widths: '300, 450, 600, 800',
+            sizes: '(min-width: 990px) 25vw, 50vw',
+            alt: product.featured_media.alt
+        }}
+      {%- else -%}
+        {{ 'product-1' | placeholder_svg_tag }}
+      {%- endif -%}
+    </a>
+
+    {%- if product.compare_at_price > product.price -%}
+      <span class="px-card__badge">Sale</span>
+    {%- endif -%}
+
+    {%- if product.available -%}
+      {%- form 'product', product, class: 'px-card__actions' -%}
+        <input type="hidden" name="id" value="{{ variant.id }}">
+        <input type="hidden" name="quantity" value="1">
+        <button type="submit" class="px-card__add">
+          Add to bag<span class="px-visually-hidden">: {{ product.title | escape }}</span>
+        </button>
+      {%- endform -%}
+    {%- endif -%}
+  </div>
+
+  <a href="{{ product.url }}" class="px-card__info">
+    {%- if brand_label != blank -%}
+      <div class="px-card__brand">{{ brand_label }}</div>
+    {%- endif -%}
+    <h3 class="px-card__name">{{ product.title }}</h3>
+    <div class="px-card__price">
+      {%- if product.compare_at_price > product.price -%}
+        <s><span class="px-visually-hidden">Regular price</span>{{ product.compare_at_price | money }}</s>
+        <span class="px-visually-hidden">Sale price</span>
+      {%- endif -%}
+      {%- if product.price_varies -%}From {% endif -%}
+      {{ product.price | money }}
+    </div>
+  </a>
+</div>

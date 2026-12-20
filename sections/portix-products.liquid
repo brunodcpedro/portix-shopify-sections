@@ -1,0 +1,119 @@
+{%- comment -%}
+  Portix Products — featured product grid for the homepage.
+  Cards come from snippets/px-product-card.liquid.
+{%- endcomment -%}
+
+{%- assign collection = section.settings.collection -%}
+
+<style>
+  .px-prods { background: var(--px-paper); border-top: 1px solid var(--px-line); }
+  .px-prods__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: clamp(3rem,5vw,5rem) var(--px-gutter) clamp(1.5rem,2.5vw,2.5rem);
+    border-bottom: 1px solid var(--px-line);
+  }
+  .px-prods__label {
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+    margin-bottom: .65rem;
+  }
+  .px-prods__title {
+    font-family: var(--px-font-display);
+    font-size: clamp(1.8rem,3.5vw,3rem);
+    font-weight: 300;
+    letter-spacing: -.015em;
+    line-height: 1;
+    color: var(--px-ink);
+    margin: 0;
+  }
+  .px-prods__title em { font-style: italic; color: var(--px-accent); }
+  .px-prods__link {
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+    text-decoration: none;
+    border: 1px solid var(--px-line-strong);
+    padding: .7rem 1.4rem;
+    white-space: nowrap;
+    transition: color .2s, border-color .2s;
+  }
+  .px-prods__link:hover { color: var(--px-ink); border-color: rgba(0,0,0,.35); }
+  .px-prods__placeholder .px-card__media { display: grid; place-items: center; }
+</style>
+
+<section class="px-prods">
+  <div class="px-prods__head">
+    <div class="px-reveal">
+      {%- if section.settings.label != blank -%}
+        <div class="px-prods__label">{{ section.settings.label | escape }}</div>
+      {%- endif -%}
+      <h2 class="px-prods__title">{{ section.settings.title }}</h2>
+    </div>
+    {%- if section.settings.view_all_url != blank -%}
+      <a href="{{ section.settings.view_all_url }}" class="px-prods__link">View all →</a>
+    {%- endif -%}
+  </div>
+
+  <div class="px-grid">
+    {%- if collection != blank and collection.products_count > 0 -%}
+      {%- for product in collection.products limit: section.settings.products_count -%}
+        {%- render 'px-product-card', product: product, brand_label: section.settings.card_label -%}
+      {%- endfor -%}
+    {%- else -%}
+      {%- comment -%} Theme Editor preview before a collection is picked {%- endcomment -%}
+      {%- for i in (1..section.settings.products_count) -%}
+        <div class="px-card px-prods__placeholder">
+          <div class="px-card__media">{{ 'product-1' | placeholder_svg_tag }}</div>
+          <div class="px-card__info">
+            <div class="px-card__brand">{{ section.settings.card_label | escape }}</div>
+            <h3 class="px-card__name">Product title</h3>
+            <div class="px-card__price">{{ 9999 | money }}</div>
+          </div>
+        </div>
+      {%- endfor -%}
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Portix Products",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    { "type": "text", "id": "label", "label": "Eyebrow label", "default": "Lighting" },
+    {
+      "type": "inline_richtext",
+      "id": "title",
+      "label": "Title",
+      "info": "Use italics to highlight a word in the accent colour.",
+      "default": "Featured <em>Objects</em>"
+    },
+    { "type": "collection", "id": "collection", "label": "Collection" },
+    {
+      "type": "range",
+      "id": "products_count",
+      "label": "Number of products",
+      "min": 4, "max": 12, "step": 4,
+      "default": 8
+    },
+    { "type": "text", "id": "card_label", "label": "Card label", "default": "Portix™ — Lighting" },
+    { "type": "url", "id": "view_all_url", "label": "\"View all\" link" }
+  ],
+  "presets": [
+    {
+      "name": "Portix Products",
+      "settings": { "view_all_url": "/collections/all" }
+    }
+  ]
+}
+{% endschema %}

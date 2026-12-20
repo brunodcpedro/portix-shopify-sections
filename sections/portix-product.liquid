@@ -1,0 +1,549 @@
+{%- comment -%}
+  Portix Product — product page.
+  Used by templates/product.json.
+
+  Variant picker: each option renders as a group of buttons. A small script
+  finds the variant that matches the selected options and updates the form,
+  price, availability, image and URL. Without JavaScript, a native <select>
+  of every variant is shown instead, so the page still works.
+{%- endcomment -%}
+
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+
+<style>
+  .px-prod-page { background: var(--px-paper); }
+
+  .px-prod-bread {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: 1.2rem var(--px-gutter);
+    border-bottom: 1px solid var(--px-line);
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+  }
+  .px-prod-bread ol { display: contents; list-style: none; }
+  .px-prod-bread li { display: flex; gap: .5rem; align-items: center; }
+  .px-prod-bread li + li::before { content: "·"; }
+  .px-prod-bread a { color: var(--px-muted); text-decoration: none; transition: color .2s; }
+  .px-prod-bread a:hover { color: var(--px-ink); }
+  .px-prod-bread [aria-current] { color: var(--px-ink); }
+
+  .px-prod-layout { display: grid; grid-template-columns: 1fr 1fr; }
+
+  .px-prod-gallery {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--px-cream);
+  }
+  .px-prod-gallery__main { width: 100%; height: 100%; }
+  .px-prod-gallery__main img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .px-prod-gallery__thumbs {
+    position: absolute;
+    left: 1.5rem; bottom: 1.5rem;
+    z-index: 2;
+    display: flex;
+    gap: .5rem;
+    margin: 0; padding: 0;
+    list-style: none;
+  }
+  .px-prod-thumb {
+    display: block;
+    width: 52px; height: 52px;
+    padding: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid rgba(0,0,0,.1);
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  .px-prod-thumb:hover,
+  .px-prod-thumb[aria-current="true"] { border-color: var(--px-ink); }
+  .px-prod-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .px-prod-info {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(3rem,5vw,5rem) clamp(2rem,5vw,5rem);
+    border-left: 1px solid var(--px-line);
+  }
+  .px-prod-label {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: 1rem;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+  }
+  .px-prod-label::before { content: ""; width: 14px; height: 1px; background: var(--px-muted); }
+  .px-prod-title {
+    font-family: var(--px-font-display);
+    font-size: clamp(2rem,3.5vw,3rem);
+    font-weight: 300;
+    letter-spacing: -.015em;
+    line-height: 1.05;
+    color: var(--px-ink);
+    margin: 0 0 1rem;
+  }
+  .px-prod-price {
+    font-family: var(--px-font-body);
+    font-size: 1.1rem;
+    font-weight: 300;
+    color: var(--px-ink);
+    margin-bottom: 1.5rem;
+  }
+  .px-prod-price s { color: var(--px-muted); font-size: .9rem; margin-right: .5rem; }
+  .px-prod-divider { border: none; border-top: 1px solid var(--px-line); margin: 1.5rem 0; }
+
+  .px-prod-fieldset { border: none; margin: 0 0 1.5rem; padding: 0; }
+  .px-prod-legend,
+  .px-prod-qty-label {
+    display: block;
+    margin-bottom: .75rem;
+    padding: 0;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+  }
+  .px-prod-variants { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .px-prod-var {
+    font-family: var(--px-font-body);
+    font-size: .875rem;
+    font-weight: 300;
+    color: var(--px-text-soft);
+    background: none;
+    border: 1px solid var(--px-line-strong);
+    padding: .55rem 1.1rem;
+    cursor: pointer;
+    transition: border-color .2s, color .2s, background .2s;
+  }
+  .px-prod-var:hover { border-color: var(--px-ink); color: var(--px-ink); }
+  .px-prod-var[aria-pressed="true"] { background: var(--px-ink); color: #fff; border-color: var(--px-ink); }
+
+  .px-prod-select {
+    width: 100%;
+    margin-bottom: 1.5rem;
+    padding: .75rem 1rem;
+    font-family: var(--px-font-body);
+    border: 1px solid var(--px-line-strong);
+    background: #fff;
+  }
+  /* The native select is the no-JS fallback; the buttons replace it when JS runs. */
+  .px-prod-page.is-enhanced .px-prod-select-wrap { display: none; }
+  .px-prod-page:not(.is-enhanced) .px-prod-options { display: none; }
+
+  .px-prod-qty {
+    display: flex;
+    width: fit-content;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--px-line-strong);
+  }
+  .px-prod-qty button {
+    width: 42px; height: 42px;
+    border: none;
+    background: none;
+    font-family: var(--px-font-body);
+    font-size: 1.1rem;
+    color: var(--px-ink);
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .px-prod-qty button:hover { background: var(--px-cream); }
+  .px-prod-qty input {
+    width: 48px; height: 42px;
+    border: none;
+    border-left: 1px solid var(--px-line-strong);
+    border-right: 1px solid var(--px-line-strong);
+    text-align: center;
+    font-family: var(--px-font-body);
+    font-size: .875rem;
+    color: var(--px-ink);
+    background: none;
+    -moz-appearance: textfield;
+  }
+  .px-prod-qty input::-webkit-outer-spin-button,
+  .px-prod-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .px-prod-add {
+    width: 100%;
+    margin-bottom: 2rem;
+    padding: 1.1rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    background: var(--px-ink);
+    color: #fff;
+    border: 1px solid var(--px-ink);
+    cursor: pointer;
+    transition: background .2s, box-shadow .2s;
+  }
+  .px-prod-add:hover:not([disabled]) { background: var(--px-ink-deep); box-shadow: 0 6px 22px rgba(0,0,0,.15); }
+  .px-prod-add[disabled] { opacity: .4; cursor: not-allowed; }
+
+  .px-prod-desc {
+    font-family: var(--px-font-body);
+    font-size: .875rem;
+    line-height: 1.9;
+    color: var(--px-text-soft);
+  }
+
+  .px-prod-trust {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    margin: 0;
+    padding: 1.5rem 0 0;
+    list-style: none;
+    border-top: 1px solid var(--px-line);
+  }
+  .px-prod-trust li {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-family: var(--px-font-body);
+    font-size: .8rem;
+    color: var(--px-muted);
+  }
+  .px-prod-trust svg {
+    width: 16px; height: 16px;
+    flex-shrink: 0;
+    stroke: var(--px-muted);
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (max-width: 900px) {
+    .px-prod-layout { grid-template-columns: 1fr; }
+    .px-prod-gallery { position: relative; height: auto; aspect-ratio: 1 / 1; }
+    .px-prod-info { border-left: none; border-top: 1px solid var(--px-line); }
+  }
+</style>
+
+<div class="px-prod-page" id="px-product-{{ section.id }}">
+
+  <nav class="px-prod-bread" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="{{ routes.root_url }}">Home</a></li>
+      {%- if collection -%}
+        <li><a href="{{ collection.url }}">{{ collection.title | escape }}</a></li>
+      {%- endif -%}
+      <li><span aria-current="page">{{ product.title | escape }}</span></li>
+    </ol>
+  </nav>
+
+  <div class="px-prod-layout">
+
+    <div class="px-prod-gallery">
+      <div class="px-prod-gallery__main">
+        {%- assign main_media = current_variant.featured_media | default: product.featured_media -%}
+        {%- if main_media -%}
+          {{
+            main_media
+            | image_url: width: 1600
+            | image_tag:
+              loading: 'eager',
+              fetchpriority: 'high',
+              widths: '600, 900, 1200, 1600',
+              sizes: '(min-width: 901px) 50vw, 100vw',
+              alt: main_media.alt,
+              class: 'px-prod-main-img'
+          }}
+        {%- else -%}
+          {{ 'product-1' | placeholder_svg_tag }}
+        {%- endif -%}
+      </div>
+
+      {%- if product.media.size > 1 -%}
+        <ul class="px-prod-gallery__thumbs">
+          {%- for media in product.media limit: 6 -%}
+            {%- if media.media_type == 'image' -%}
+              <li>
+                <button
+                  type="button"
+                  class="px-prod-thumb"
+                  data-px-thumb
+                  data-media-id="{{ media.id }}"
+                  data-src="{{ media | image_url: width: 1600 }}"
+                  data-alt="{{ media.alt | escape }}"
+                  aria-label="Show image {{ forloop.index }}"
+                  aria-current="{% if media.id == main_media.id %}true{% else %}false{% endif %}"
+                >
+                  {{ media | image_url: width: 120 | image_tag: loading: 'lazy', alt: '' }}
+                </button>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    <div class="px-prod-info">
+      {%- if section.settings.label != blank -%}
+        <div class="px-prod-label">{{ section.settings.label | escape }}</div>
+      {%- endif -%}
+
+      <h1 class="px-prod-title">{{ product.title | escape }}</h1>
+
+      <div class="px-prod-price" data-px-price aria-live="polite">
+        {%- if current_variant.compare_at_price > current_variant.price -%}
+          <s>{{ current_variant.compare_at_price | money }}</s>
+        {%- endif -%}
+        {{ current_variant.price | money }}
+      </div>
+
+      <hr class="px-prod-divider">
+
+      {%- assign form_id = 'px-product-form-' | append: section.id -%}
+      {%- form 'product', product, id: form_id -%}
+
+        {%- unless product.has_only_default_variant -%}
+          {%- comment -%} Enhanced picker (shown when JavaScript runs) {%- endcomment -%}
+          <div class="px-prod-options">
+            {%- for option in product.options_with_values -%}
+              {%- assign option_index = forloop.index0 -%}
+              <fieldset class="px-prod-fieldset">
+                <legend class="px-prod-legend">{{ option.name | escape }}</legend>
+                <div class="px-prod-variants">
+                  {%- for value in option.values -%}
+                    {%- assign value_name = value.name | default: value -%}
+                    <button
+                      type="button"
+                      class="px-prod-var"
+                      data-px-option="{{ option_index }}"
+                      data-value="{{ value_name | escape }}"
+                      aria-pressed="{% if option.selected_value == value_name %}true{% else %}false{% endif %}"
+                    >{{ value_name | escape }}</button>
+                  {%- endfor -%}
+                </div>
+              </fieldset>
+            {%- endfor -%}
+          </div>
+
+          {%- comment -%} No-JS fallback {%- endcomment -%}
+          <div class="px-prod-select-wrap">
+            <label class="px-prod-qty-label" for="px-variant-{{ section.id }}">Option</label>
+            <select class="px-prod-select" id="px-variant-{{ section.id }}" name="id" data-px-variant-select>
+              {%- for variant in product.variants -%}
+                <option
+                  value="{{ variant.id }}"
+                  {% if variant.id == current_variant.id %}selected{% endif %}
+                  {% unless variant.available %}disabled{% endunless %}
+                >
+                  {{ variant.title | escape }} — {{ variant.price | money }}{% unless variant.available %} (sold out){% endunless %}
+                </option>
+              {%- endfor -%}
+            </select>
+          </div>
+        {%- else -%}
+          <input type="hidden" name="id" value="{{ current_variant.id }}">
+        {%- endunless -%}
+
+        <label class="px-prod-qty-label" for="px-qty-{{ section.id }}">Quantity</label>
+        <div class="px-prod-qty">
+          <button type="button" data-px-qty="-1" aria-label="Decrease quantity">−</button>
+          <input type="number" id="px-qty-{{ section.id }}" name="quantity" value="1" min="1" inputmode="numeric">
+          <button type="button" data-px-qty="1" aria-label="Increase quantity">+</button>
+        </div>
+
+        <button
+          type="submit"
+          class="px-prod-add"
+          data-px-add
+          {% unless current_variant.available %}disabled{% endunless %}
+        >
+          {%- if current_variant.available -%}Add to bag{%- else -%}Sold out{%- endif -%}
+        </button>
+      {%- endform -%}
+
+      {%- if product.description != blank -%}
+        <hr class="px-prod-divider">
+        <div class="px-prod-desc">{{ product.description }}</div>
+      {%- endif -%}
+
+      {%- if section.blocks.size > 0 -%}
+        <hr class="px-prod-divider">
+        <ul class="px-prod-trust">
+          {%- for block in section.blocks -%}
+            <li {{ block.shopify_attributes }}>
+              {%- render 'px-icon', icon: block.settings.icon -%}
+              {{ block.settings.text | escape }}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="px-product-json-{{ section.id }}">
+  {
+    "variants": {{ product.variants | json }},
+    "moneyFormat": {{ shop.money_format | json }},
+    "currency": {{ cart.currency.iso_code | json }},
+    "locale": {{ request.locale.iso_code | json }}
+  }
+</script>
+
+<script>
+  (function () {
+    var root = document.getElementById('px-product-{{ section.id }}');
+    var dataEl = document.getElementById('px-product-json-{{ section.id }}');
+    if (!root || !dataEl) return;
+
+    var data = JSON.parse(dataEl.textContent);
+    var select = root.querySelector('[data-px-variant-select]');
+    var addBtn = root.querySelector('[data-px-add]');
+    var priceEl = root.querySelector('[data-px-price]');
+    var mainImg = root.querySelector('.px-prod-main-img');
+    var qtyInput = root.querySelector('input[name="quantity"]');
+
+    root.classList.add('is-enhanced');
+
+    function formatMoney(cents) {
+      try {
+        return new Intl.NumberFormat(data.locale, { style: 'currency', currency: data.currency }).format(cents / 100);
+      } catch (e) {
+        return (cents / 100).toFixed(2);
+      }
+    }
+
+    function showImage(src, alt, mediaId) {
+      if (!mainImg || !src) return;
+      mainImg.removeAttribute('srcset');
+      mainImg.src = src;
+      mainImg.alt = alt || '';
+      root.querySelectorAll('[data-px-thumb]').forEach(function (t) {
+        t.setAttribute('aria-current', String(t.dataset.mediaId === String(mediaId)));
+      });
+    }
+
+    /* ---------- Gallery thumbnails ---------- */
+    root.querySelectorAll('[data-px-thumb]').forEach(function (thumb) {
+      thumb.addEventListener('click', function () {
+        showImage(thumb.dataset.src, thumb.dataset.alt, thumb.dataset.mediaId);
+      });
+    });
+
+    /* ---------- Quantity stepper ---------- */
+    root.querySelectorAll('[data-px-qty]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var next = (parseInt(qtyInput.value, 10) || 1) + parseInt(btn.dataset.pxQty, 10);
+        qtyInput.value = Math.max(1, next);
+      });
+    });
+    qtyInput.addEventListener('change', function () {
+      qtyInput.value = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+    });
+
+    /* ---------- Variant picker ---------- */
+    if (!select) return;
+
+    function selectedOptions() {
+      var values = [];
+      root.querySelectorAll('.px-prod-fieldset').forEach(function (fieldset, i) {
+        var pressed = fieldset.querySelector('[aria-pressed="true"]');
+        values[i] = pressed ? pressed.dataset.value : null;
+      });
+      return values;
+    }
+
+    function findVariant(options) {
+      return data.variants.find(function (v) {
+        return v.options.every(function (value, i) { return value === options[i]; });
+      });
+    }
+
+    function update() {
+      var variant = findVariant(selectedOptions());
+
+      if (!variant) {
+        addBtn.disabled = true;
+        addBtn.textContent = 'Unavailable';
+        return;
+      }
+
+      select.value = variant.id;
+      addBtn.disabled = !variant.available;
+      addBtn.textContent = variant.available ? 'Add to bag' : 'Sold out';
+
+      var price = formatMoney(variant.price);
+      priceEl.innerHTML = variant.compare_at_price > variant.price
+        ? '<s>' + formatMoney(variant.compare_at_price) + '</s>' + price
+        : price;
+
+      if (variant.featured_media && variant.featured_media.preview_image) {
+        showImage(variant.featured_media.preview_image.src, variant.featured_media.alt, variant.featured_media.id);
+      }
+
+      var url = new URL(window.location.href);
+      url.searchParams.set('variant', variant.id);
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    root.querySelectorAll('[data-px-option]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        btn.closest('.px-prod-variants').querySelectorAll('[data-px-option]').forEach(function (b) {
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.setAttribute('aria-pressed', 'true');
+        update();
+      });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Portix Product",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    { "type": "text", "id": "label", "label": "Eyebrow label", "default": "Portix™ — Lighting" }
+  ],
+  "blocks": [
+    {
+      "type": "trust_item",
+      "name": "Trust item",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "shipping", "label": "Shipping" },
+            { "value": "lock", "label": "Secure" },
+            { "value": "returns", "label": "Returns" },
+            { "value": "check", "label": "Check" }
+          ],
+          "default": "shipping"
+        },
+        { "type": "text", "id": "text", "label": "Text", "default": "Free worldwide shipping" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Portix Product",
+      "blocks": [
+        { "type": "trust_item", "settings": { "icon": "shipping", "text": "Free worldwide shipping" } },
+        { "type": "trust_item", "settings": { "icon": "lock", "text": "Secure, encrypted checkout" } },
+        { "type": "trust_item", "settings": { "icon": "returns", "text": "30-day returns" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

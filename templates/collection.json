@@ -1,0 +1,6 @@
+{
+  "sections": {
+    "main": { "type": "portix-collection", "settings": {} }
+  },
+  "order": ["main"]
+}

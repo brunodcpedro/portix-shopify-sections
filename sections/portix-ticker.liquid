@@ -1,0 +1,111 @@
+{%- comment -%}
+  Portix Ticker — scrolling strip of short messages.
+  Messages are blocks. The list is rendered twice for a seamless loop; the
+  copy is hidden from screen readers so each message is announced once.
+  Motion stops for users who prefer reduced motion.
+{%- endcomment -%}
+
+<style>
+  .px-ticker {
+    overflow: hidden;
+    padding: 10px 0;
+    white-space: nowrap;
+    background: {{ section.settings.background }};
+    border-top: 1px solid var(--px-line);
+    border-bottom: 1px solid var(--px-line);
+  }
+  .px-ticker__track {
+    display: inline-flex;
+    animation: px-ticker {{ section.settings.speed }}s linear infinite;
+  }
+  .px-ticker:hover .px-ticker__track,
+  .px-ticker:focus-within .px-ticker__track { animation-play-state: paused; }
+  .px-ticker__list { display: inline-flex; margin: 0; padding: 0; list-style: none; }
+  .px-ticker__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 0 2.5rem 0 0;
+    margin-left: 2.5rem;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+  }
+  .px-ticker__item::after {
+    content: "";
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.15);
+  }
+  @keyframes px-ticker {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .px-ticker { white-space: normal; }
+    .px-ticker__track { animation: none; display: flex; justify-content: center; }
+    .px-ticker__list[aria-hidden] { display: none; }
+    .px-ticker__list { flex-wrap: wrap; justify-content: center; row-gap: .5rem; }
+  }
+</style>
+
+{%- if section.blocks.size > 0 -%}
+  <div class="px-ticker" role="region" aria-label="{{ section.settings.aria_label | escape }}">
+    <div class="px-ticker__track">
+      {%- for i in (1..2) -%}
+        <ul class="px-ticker__list" {% if i == 2 %}aria-hidden="true"{% endif %}>
+          {%- for block in section.blocks -%}
+            <li class="px-ticker__item" {% if i == 1 %}{{ block.shopify_attributes }}{% endif %}>
+              {{- block.settings.text | escape -}}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endfor -%}
+    </div>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Portix Ticker",
+  "tag": "section",
+  "class": "section",
+  "max_blocks": 10,
+  "settings": [
+    {
+      "type": "range",
+      "id": "speed",
+      "label": "Loop duration",
+      "info": "Higher is slower.",
+      "min": 10, "max": 60, "step": 2, "unit": "s",
+      "default": 28
+    },
+    { "type": "color", "id": "background", "label": "Background", "default": "#ffffff" },
+    { "type": "text", "id": "aria_label", "label": "Accessible name", "default": "Store highlights" }
+  ],
+  "blocks": [
+    {
+      "type": "message",
+      "name": "Message",
+      "settings": [
+        { "type": "text", "id": "text", "label": "Text", "default": "Free worldwide shipping" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Portix Ticker",
+      "blocks": [
+        { "type": "message", "settings": { "text": "30-day returns" } },
+        { "type": "message", "settings": { "text": "Secure checkout" } },
+        { "type": "message", "settings": { "text": "New: NordLight™ Collection" } },
+        { "type": "message", "settings": { "text": "Free worldwide shipping" } },
+        { "type": "message", "settings": { "text": "Iron & brass construction" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

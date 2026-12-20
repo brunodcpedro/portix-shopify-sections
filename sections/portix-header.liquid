@@ -1,0 +1,438 @@
+{%- comment -%}
+  Portix Header — announcement bar + sticky two-row navigation.
+
+  - Navigation comes from a Shopify menu (Online Store → Navigation), so links
+    are edited in one place. Links with child links become dropdowns.
+  - Dropdowns open on hover, on click/tap and with the keyboard (Escape closes).
+  - Below 769px a menu button opens a drawer with the full menu.
+{%- endcomment -%}
+
+{%- assign menu = section.settings.menu -%}
+
+<style>
+  .px-ann {
+    padding: 9px 1rem;
+    text-align: center;
+    background: var(--px-ink);
+    color: rgba(255,255,255,.55);
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+  }
+  .px-ann a { color: rgba(255,255,255,.85); }
+
+  .px-nav {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background: rgba(255,255,255,.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--px-line);
+    transition: box-shadow .3s;
+  }
+  .px-nav.is-scrolled { box-shadow: 0 2px 20px rgba(0,0,0,.07); }
+
+  .px-nav__top {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 64px;
+    padding: 0 clamp(1.5rem,4vw,4rem);
+    border-bottom: 1px solid var(--px-line);
+  }
+  .px-nav__logo {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    font-family: var(--px-font-display);
+    font-size: 1.5rem;
+    font-weight: 400;
+    letter-spacing: .12em;
+    color: var(--px-ink);
+    text-decoration: none;
+  }
+  .px-nav__logo img { display: block; width: auto; height: {{ section.settings.logo_height }}px; }
+  .px-nav__logo sup { font-family: var(--px-font-body); font-size: .5em; font-weight: 300; }
+
+  .px-nav__icons { display: flex; align-items: center; gap: 1.4rem; margin-left: auto; }
+  .px-nav__icon {
+    display: flex;
+    padding: 0;
+    color: var(--px-text-soft);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: color .2s;
+  }
+  .px-nav__icon:hover { color: var(--px-ink); }
+  .px-nav__icon svg { width: 18px; height: 18px; stroke-width: 1.4; }
+
+  .px-nav__bag {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--px-text-soft);
+    text-decoration: none;
+    transition: color .2s;
+  }
+  .px-nav__bag:hover { color: var(--px-ink); }
+  .px-nav__bag-count {
+    display: grid;
+    place-items: center;
+    min-width: 16px; height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--px-accent);
+    color: #fff;
+    font-size: 8.5px;
+  }
+
+  /* Desktop menu */
+  .px-nav__menu {
+    display: flex;
+    align-items: stretch;
+    height: 44px;
+    margin: 0;
+    padding: 0 clamp(1.5rem,4vw,4rem);
+    list-style: none;
+  }
+  .px-nav__item { position: relative; display: flex; }
+  .px-nav__item + .px-nav__item { border-left: 1px solid var(--px-line); }
+  .px-nav__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    padding: 0 1.2rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--px-text-soft);
+    text-decoration: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: color .2s;
+  }
+  .px-nav__item:first-child .px-nav__link { padding-left: 0; }
+  .px-nav__link:hover,
+  .px-nav__link[aria-current="page"] { color: var(--px-ink); }
+  .px-nav__link[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    left: 1.2rem; right: 1.2rem; bottom: 0;
+    height: 1.5px;
+    background: var(--px-ink);
+  }
+  .px-nav__item:first-child .px-nav__link[aria-current="page"]::after { left: 0; }
+  .px-nav__link svg { width: 9px; height: 9px; stroke-width: 2.5; transition: transform .2s; }
+  .px-nav__link[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  .px-drop {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 300;
+    min-width: 210px;
+    margin: 0;
+    padding: .65rem 0;
+    list-style: none;
+    background: #fff;
+    border: 1px solid var(--px-line);
+    border-top: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity .22s var(--px-ease-soft), transform .22s var(--px-ease-soft), visibility .22s;
+  }
+  .px-nav__item:hover > .px-drop,
+  .px-nav__link[aria-expanded="true"] + .px-drop {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .px-drop a {
+    display: block;
+    padding: .5rem 1.4rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--px-text-soft);
+    text-decoration: none;
+    transition: color .15s, background .15s;
+  }
+  .px-drop a:hover { color: var(--px-ink); background: var(--px-cream); }
+
+  /* Mobile drawer */
+  .px-nav__toggle { display: none; }
+  .px-drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    visibility: hidden;
+  }
+  .px-drawer.is-open { visibility: visible; }
+  .px-drawer__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(14,12,10,.4);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .px-drawer.is-open .px-drawer__backdrop { opacity: 1; }
+  .px-drawer__panel {
+    position: relative;
+    width: min(86vw, 360px);
+    height: 100%;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem 2rem;
+    background: #fff;
+    transform: translateX(-100%);
+    transition: transform .35s var(--px-ease-out);
+  }
+  .px-drawer.is-open .px-drawer__panel { transform: none; }
+  .px-drawer__close { margin: 0 0 1.5rem auto; }
+  .px-drawer__list { margin: 0; padding: 0; list-style: none; }
+  .px-drawer__list a,
+  .px-drawer__list summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;
+    font-family: var(--px-font-body);
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--px-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--px-line);
+    cursor: pointer;
+    list-style: none;
+  }
+  .px-drawer__list summary::-webkit-details-marker { display: none; }
+  .px-drawer__list summary svg { width: 10px; height: 10px; transition: transform .2s; }
+  .px-drawer__list details[open] summary svg { transform: rotate(180deg); }
+  .px-drawer__list ul { margin: 0; padding: 0 0 0 1rem; list-style: none; }
+  .px-drawer__list ul a { color: var(--px-text-soft); font-size: 10px; }
+
+  @media (max-width: 768px) {
+    .px-ann { font-size: 9px; letter-spacing: .14em; }
+    .px-nav__menu { display: none; }
+    .px-nav__top { border-bottom: none; }
+    .px-nav__toggle { display: flex; }
+  }
+  @media (min-width: 769px) {
+    .px-drawer { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .px-drop, .px-drawer__panel, .px-drawer__backdrop { transition: none; }
+  }
+</style>
+
+{%- if section.settings.announcement != blank -%}
+  <div class="px-ann">{{ section.settings.announcement }}</div>
+{%- endif -%}
+
+<header class="px-nav" id="px-nav-{{ section.id }}">
+  <div class="px-nav__top">
+    <button type="button" class="px-nav__icon px-nav__toggle" data-px-drawer-open aria-controls="px-drawer-{{ section.id }}" aria-expanded="false">
+      {%- render 'px-icon', icon: 'menu' -%}
+      <span class="px-visually-hidden">Open menu</span>
+    </button>
+
+    <a href="{{ routes.root_url }}" class="px-nav__logo">
+      {%- if section.settings.logo != blank -%}
+        {%- assign logo_w = section.settings.logo_height | times: section.settings.logo.aspect_ratio | times: 2 | round -%}
+        {{ section.settings.logo | image_url: width: logo_w | image_tag: alt: shop.name, loading: 'eager' }}
+      {%- else -%}
+        {{ shop.name | escape }}<sup>™</sup>
+      {%- endif -%}
+    </a>
+
+    <div class="px-nav__icons">
+      <a href="{{ routes.search_url }}" class="px-nav__icon">
+        {%- render 'px-icon', icon: 'search' -%}
+        <span class="px-visually-hidden">Search</span>
+      </a>
+
+      {%- if shop.customer_accounts_enabled -%}
+        <a href="{%- if customer -%}{{ routes.account_url }}{%- else -%}{{ routes.account_login_url }}{%- endif -%}" class="px-nav__icon" rel="nofollow">
+          {%- render 'px-icon', icon: 'account' -%}
+          <span class="px-visually-hidden">{% if customer %}Account{% else %}Log in{% endif %}</span>
+        </a>
+      {%- endif -%}
+
+      <a href="{{ routes.cart_url }}" class="px-nav__bag">
+        <span class="px-nav__bag-count" aria-hidden="true">{{ cart.item_count }}</span>
+        Bag
+        <span class="px-visually-hidden">({{ cart.item_count }} {{ cart.item_count | pluralize: 'item', 'items' }})</span>
+      </a>
+    </div>
+  </div>
+
+  {%- if menu.links.size > 0 -%}
+    <nav aria-label="Main">
+      <ul class="px-nav__menu">
+        {%- for link in menu.links -%}
+          <li class="px-nav__item">
+            {%- if link.links.size > 0 -%}
+              <button
+                type="button"
+                class="px-nav__link"
+                aria-expanded="false"
+                aria-controls="px-drop-{{ section.id }}-{{ forloop.index }}"
+                data-px-dropdown
+              >
+                {{ link.title | escape }}
+                {%- render 'px-icon', icon: 'chevron-down' -%}
+              </button>
+              <ul class="px-drop" id="px-drop-{{ section.id }}-{{ forloop.index }}">
+                {%- for child in link.links -%}
+                  <li>
+                    <a href="{{ child.url }}" {% if child.current %}aria-current="page"{% endif %}>{{ child.title | escape }}</a>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- else -%}
+              <a href="{{ link.url }}" class="px-nav__link" {% if link.current %}aria-current="page"{% endif %}>
+                {{ link.title | escape }}
+              </a>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    </nav>
+  {%- endif -%}
+</header>
+
+<div class="px-drawer" id="px-drawer-{{ section.id }}" aria-hidden="true">
+  <div class="px-drawer__backdrop" data-px-drawer-close></div>
+  <div class="px-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <button type="button" class="px-nav__icon px-drawer__close" data-px-drawer-close>
+      {%- render 'px-icon', icon: 'close' -%}
+      <span class="px-visually-hidden">Close menu</span>
+    </button>
+    <ul class="px-drawer__list">
+      {%- for link in menu.links -%}
+        <li>
+          {%- if link.links.size > 0 -%}
+            <details>
+              <summary>{{ link.title | escape }}{%- render 'px-icon', icon: 'chevron-down' -%}</summary>
+              <ul>
+                {%- for child in link.links -%}
+                  <li><a href="{{ child.url }}">{{ child.title | escape }}</a></li>
+                {%- endfor -%}
+              </ul>
+            </details>
+          {%- else -%}
+            <a href="{{ link.url }}" {% if link.current %}aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var nav = document.getElementById('px-nav-{{ section.id }}');
+    var drawer = document.getElementById('px-drawer-{{ section.id }}');
+    if (!nav) return;
+
+    /* Shadow once the page scrolls */
+    window.addEventListener('scroll', function () {
+      nav.classList.toggle('is-scrolled', window.scrollY > 10);
+    }, { passive: true });
+
+    /* Dropdowns: click/tap/Enter toggles, Escape and outside clicks close */
+    var toggles = nav.querySelectorAll('[data-px-dropdown]');
+    function closeAll(except) {
+      toggles.forEach(function (t) { if (t !== except) t.setAttribute('aria-expanded', 'false'); });
+    }
+    toggles.forEach(function (toggle) {
+      toggle.addEventListener('click', function () {
+        var open = toggle.getAttribute('aria-expanded') === 'true';
+        closeAll(toggle);
+        toggle.setAttribute('aria-expanded', String(!open));
+      });
+      toggle.parentElement.addEventListener('focusout', function (e) {
+        if (!toggle.parentElement.contains(e.relatedTarget)) toggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+    document.addEventListener('click', function (e) { if (!nav.contains(e.target)) closeAll(); });
+
+    /* Mobile drawer */
+    if (!drawer) return;
+    var openBtn = nav.querySelector('[data-px-drawer-open]');
+    var panel = drawer.querySelector('.px-drawer__panel');
+
+    function setDrawer(open) {
+      drawer.classList.toggle('is-open', open);
+      drawer.setAttribute('aria-hidden', String(!open));
+      openBtn.setAttribute('aria-expanded', String(open));
+      document.body.style.overflow = open ? 'hidden' : '';
+      if (open) {
+        panel.querySelector('button, a, summary').focus();
+      } else {
+        openBtn.focus();
+      }
+    }
+    openBtn.addEventListener('click', function () { setDrawer(true); });
+    drawer.querySelectorAll('[data-px-drawer-close]').forEach(function (el) {
+      el.addEventListener('click', function () { setDrawer(false); });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (drawer.classList.contains('is-open')) { setDrawer(false); return; }
+      var expanded = nav.querySelector('[data-px-dropdown][aria-expanded="true"]');
+      if (expanded) { expanded.setAttribute('aria-expanded', 'false'); expanded.focus(); }
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Portix Header",
+  "tag": "div",
+  "class": "section-header",
+  "settings": [
+    { "type": "header", "content": "Announcement bar" },
+    {
+      "type": "inline_richtext",
+      "id": "announcement",
+      "label": "Text",
+      "default": "Free worldwide shipping · New: NordLight™ Collection"
+    },
+    { "type": "header", "content": "Logo" },
+    { "type": "image_picker", "id": "logo", "label": "Logo image", "info": "Falls back to the store name." },
+    {
+      "type": "range",
+      "id": "logo_height",
+      "label": "Logo height",
+      "min": 16, "max": 60, "step": 2, "unit": "px",
+      "default": 32
+    },
+    { "type": "header", "content": "Navigation" },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "info": "Links with nested links become dropdowns.",
+      "default": "main-menu"
+    }
+  ]
+}
+{% endschema %}

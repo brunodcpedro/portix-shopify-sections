@@ -1,0 +1,280 @@
+{%- comment -%}
+  Portix Footer — brand column, two menu columns, newsletter, payment row.
+  Link columns use Shopify menus (Online Store → Navigation).
+  The newsletter form shows success and error messages after submitting.
+{%- endcomment -%}
+
+<style>
+  .px-footer {
+    padding: clamp(4rem,7vw,7rem) var(--px-gutter) 2rem;
+    background: var(--px-ink);
+    color: rgba(255,255,255,.6);
+  }
+  .px-footer__top {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+    gap: 3rem;
+    margin-bottom: 2rem;
+    padding-bottom: 4rem;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .px-footer__logo {
+    margin-bottom: 1.2rem;
+    font-family: var(--px-font-display);
+    font-size: 1.4rem;
+    letter-spacing: .1em;
+    color: #fff;
+  }
+  .px-footer__logo img {
+    display: block;
+    width: auto;
+    height: {{ section.settings.logo_height }}px;
+    filter: brightness(0) invert(1);
+  }
+  .px-footer__logo sup { font-family: var(--px-font-body); font-size: .45em; font-weight: 300; }
+  .px-footer__desc {
+    max-width: 240px;
+    margin: 0 0 2rem;
+    font-family: var(--px-font-body);
+    font-size: .9rem;
+    line-height: 1.85;
+    color: rgba(255,255,255,.5);
+  }
+  .px-footer__social { display: flex; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+  .px-footer__social a {
+    display: grid;
+    place-items: center;
+    width: 34px; height: 34px;
+    color: rgba(255,255,255,.5);
+    border: 1px solid rgba(255,255,255,.15);
+    transition: color .2s, border-color .2s, background .2s;
+  }
+  .px-footer__social a:hover { color: #fff; border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.04); }
+  .px-footer__social svg { width: 12px; height: 12px; }
+
+  .px-footer__heading {
+    margin: 0 0 1.4rem;
+    font-family: var(--px-font-body);
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.45);
+  }
+  .px-footer__links { display: flex; flex-direction: column; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+  .px-footer__links a {
+    font-family: var(--px-font-body);
+    font-size: .95rem;
+    font-weight: 300;
+    color: rgba(255,255,255,.6);
+    text-decoration: none;
+    transition: color .2s;
+  }
+  .px-footer__links a:hover { color: #fff; }
+
+  .px-footer__nl-text {
+    margin: 0 0 .85rem;
+    font-family: var(--px-font-body);
+    font-size: .9rem;
+    line-height: 1.8;
+    color: rgba(255,255,255,.5);
+  }
+  .px-footer__nl { display: flex; border: 1px solid rgba(255,255,255,.15); transition: border-color .25s; }
+  .px-footer__nl:focus-within { border-color: rgba(255,255,255,.4); }
+  .px-footer__nl input {
+    flex: 1;
+    min-width: 0;
+    padding: .8rem 1rem;
+    font-family: var(--px-font-body);
+    font-size: .875rem;
+    font-weight: 300;
+    color: #fff;
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+  .px-footer__nl input::placeholder { color: rgba(255,255,255,.35); }
+  .px-footer__nl button {
+    display: grid;
+    place-items: center;
+    padding: 0 1rem;
+    color: #fff;
+    background: var(--px-accent);
+    border: none;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .px-footer__nl button:hover { background: var(--px-accent-dark); }
+  .px-footer__nl button svg { width: 12px; height: 12px; stroke-width: 2; }
+  .px-footer__msg { margin: .75rem 0 0; font-family: var(--px-font-body); font-size: .8rem; }
+  .px-footer__msg--ok { color: #b9d8b0; }
+  .px-footer__msg--error { color: #f0b4a8; }
+
+  .px-footer__bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .px-footer__copy { font-family: var(--px-font-body); font-size: 10px; letter-spacing: .1em; color: rgba(255,255,255,.4); }
+  .px-footer__pay { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .px-footer__pay svg { display: block; width: 38px; height: 24px; }
+
+  @media (max-width: 900px) { .px-footer__top { grid-template-columns: 1fr 1fr; gap: 2.5rem; } }
+  @media (max-width: 600px) { .px-footer__top { grid-template-columns: 1fr; } }
+</style>
+
+<footer class="px-footer">
+  <div class="px-footer__top">
+
+    <div>
+      <div class="px-footer__logo">
+        {%- if section.settings.logo != blank -%}
+          {{ section.settings.logo | image_url: width: 400 | image_tag: alt: shop.name, loading: 'lazy' }}
+        {%- else -%}
+          {{ shop.name | escape }}<sup>™</sup>
+        {%- endif -%}
+      </div>
+      {%- if section.settings.description != blank -%}
+        <p class="px-footer__desc">{{ section.settings.description | escape }}</p>
+      {%- endif -%}
+
+      {%- liquid
+        assign has_social = false
+        if settings.social_instagram_link != blank or settings.social_twitter_link != blank or settings.social_facebook_link != blank
+          assign has_social = true
+        endif
+      -%}
+      {%- if has_social -%}
+        <ul class="px-footer__social">
+          {%- if settings.social_instagram_link != blank -%}
+            <li><a href="{{ settings.social_instagram_link }}" target="_blank" rel="noopener">{%- render 'px-icon', icon: 'instagram' -%}<span class="px-visually-hidden">Instagram (opens in a new tab)</span></a></li>
+          {%- endif -%}
+          {%- if settings.social_twitter_link != blank -%}
+            <li><a href="{{ settings.social_twitter_link }}" target="_blank" rel="noopener">{%- render 'px-icon', icon: 'x' -%}<span class="px-visually-hidden">X (opens in a new tab)</span></a></li>
+          {%- endif -%}
+          {%- if settings.social_facebook_link != blank -%}
+            <li><a href="{{ settings.social_facebook_link }}" target="_blank" rel="noopener">{%- render 'px-icon', icon: 'facebook' -%}<span class="px-visually-hidden">Facebook (opens in a new tab)</span></a></li>
+          {%- endif -%}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    {%- for menu in (1..2) -%}
+      {%- liquid
+        if menu == 1
+          assign list = section.settings.menu_1
+        else
+          assign list = section.settings.menu_2
+        endif
+      -%}
+      {%- if list.links.size > 0 -%}
+        <nav aria-label="{{ list.title | escape }}">
+          <h2 class="px-footer__heading">{{ list.title | escape }}</h2>
+          <ul class="px-footer__links">
+            {%- for link in list.links -%}
+              <li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      {%- else -%}
+        <div></div>
+      {%- endif -%}
+    {%- endfor -%}
+
+    {%- if section.settings.show_newsletter -%}
+      <div>
+        <h2 class="px-footer__heading">{{ section.settings.newsletter_heading | escape }}</h2>
+        {%- if section.settings.newsletter_text != blank -%}
+          <p class="px-footer__nl-text">{{ section.settings.newsletter_text | escape }}</p>
+        {%- endif -%}
+
+        {%- assign form_id = 'px-newsletter-' | append: section.id -%}
+        {%- form 'customer', id: form_id -%}
+          <input type="hidden" name="contact[tags]" value="newsletter">
+          <label class="px-visually-hidden" for="{{ form_id }}-email">Email address</label>
+          <div class="px-footer__nl">
+            <input
+              type="email"
+              id="{{ form_id }}-email"
+              name="contact[email]"
+              placeholder="Your email"
+              autocomplete="email"
+              required
+              {% if form.errors %}aria-invalid="true" aria-describedby="{{ form_id }}-msg"{% endif %}
+            >
+            <button type="submit">
+              {%- render 'px-icon', icon: 'arrow-right' -%}
+              <span class="px-visually-hidden">Subscribe</span>
+            </button>
+          </div>
+
+          {%- if form.posted_successfully? -%}
+            <p class="px-footer__msg px-footer__msg--ok" id="{{ form_id }}-msg" role="status">Thanks for subscribing.</p>
+          {%- elsif form.errors -%}
+            <p class="px-footer__msg px-footer__msg--error" id="{{ form_id }}-msg" role="alert">
+              {{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}
+            </p>
+          {%- endif -%}
+        {%- endform -%}
+      </div>
+    {%- endif -%}
+
+  </div>
+
+  <div class="px-footer__bottom">
+    <div class="px-footer__copy">© {{ 'now' | date: '%Y' }}, {{ shop.name | link_to: routes.root_url }}</div>
+    {%- if section.settings.show_payment_icons and shop.enabled_payment_types.size > 0 -%}
+      <ul class="px-footer__pay" aria-label="Payment methods">
+        {%- for type in shop.enabled_payment_types -%}
+          <li>{{ type | payment_type_svg_tag }}</li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Portix Footer",
+  "tag": "div",
+  "class": "section-footer",
+  "settings": [
+    { "type": "header", "content": "Brand" },
+    { "type": "image_picker", "id": "logo", "label": "Logo", "info": "Shown in white. Falls back to the store name." },
+    {
+      "type": "range",
+      "id": "logo_height",
+      "label": "Logo height",
+      "min": 12, "max": 60, "step": 2, "unit": "px",
+      "default": 32
+    },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "Description",
+      "default": "Premium minimalist home objects. Designed for homes that believe beauty belongs in every detail."
+    },
+    {
+      "type": "paragraph",
+      "content": "Social links are set in Theme settings → Social media."
+    },
+    { "type": "header", "content": "Menus" },
+    { "type": "link_list", "id": "menu_1", "label": "First column", "default": "main-menu" },
+    { "type": "link_list", "id": "menu_2", "label": "Second column", "default": "footer" },
+    { "type": "header", "content": "Newsletter" },
+    { "type": "checkbox", "id": "show_newsletter", "label": "Show newsletter signup", "default": true },
+    { "type": "text", "id": "newsletter_heading", "label": "Heading", "default": "Newsletter" },
+    { "type": "text", "id": "newsletter_text", "label": "Text", "default": "New arrivals and exclusive offers, delivered calmly." },
+    { "type": "header", "content": "Payments" },
+    {
+      "type": "checkbox",
+      "id": "show_payment_icons",
+      "label": "Show payment icons",
+      "info": "Icons come from the payment methods enabled in Shopify.",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

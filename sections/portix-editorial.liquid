@@ -1,0 +1,224 @@
+{%- comment -%}
+  Portix Editorial — image on one side, story and specs on the other.
+  Specs are blocks, so any number can be added in the Theme Editor.
+{%- endcomment -%}
+
+<style>
+  .px-ed {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 560px;
+    border-top: 1px solid var(--px-line);
+    border-bottom: 1px solid var(--px-line);
+  }
+  .px-ed--image-right .px-ed__media { order: 2; }
+
+  .px-ed__media { position: relative; overflow: hidden; background: var(--px-cream); }
+  .px-ed__media img,
+  .px-ed__media .placeholder-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(.85) saturate(.9);
+    transition: transform .9s var(--px-ease-soft);
+  }
+  .px-ed:hover .px-ed__media img { transform: scale(1.04); }
+
+  .px-ed__copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(3rem,5.5vw,5.5rem);
+    background: var(--px-cream);
+  }
+  .px-ed__label {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: 1.5rem;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+  }
+  .px-ed__label::before { content: ""; width: 14px; height: 1px; background: var(--px-muted); }
+  .px-ed__heading {
+    font-family: var(--px-font-display);
+    font-size: clamp(1.8rem,3.2vw,2.8rem);
+    font-weight: 300;
+    line-height: 1.08;
+    letter-spacing: -.015em;
+    color: var(--px-ink);
+    margin: 0 0 1.5rem;
+  }
+  .px-ed__heading em { font-style: italic; color: var(--px-accent); }
+  .px-ed__text {
+    max-width: 340px;
+    margin-bottom: 1.75rem;
+    font-family: var(--px-font-body);
+    font-size: .875rem;
+    line-height: 1.9;
+    color: var(--px-text-soft);
+  }
+  .px-ed__text p { margin: 0; }
+
+  .px-ed__specs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.5rem;
+    margin: 0 0 2.2rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--px-line);
+  }
+  .px-ed__specs dt {
+    margin-bottom: .2rem;
+    font-family: var(--px-font-body);
+    font-size: 9px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--px-muted);
+  }
+  .px-ed__specs dd {
+    margin: 0;
+    font-family: var(--px-font-display);
+    font-size: .95rem;
+    color: var(--px-ink);
+  }
+
+  .px-ed__btn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .85rem 2rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #fff;
+    background: var(--px-ink);
+    border: 1px solid var(--px-ink);
+    transition: background .2s, box-shadow .25s, transform .15s;
+  }
+  .px-ed__btn:hover { background: var(--px-ink-deep); box-shadow: 0 6px 22px rgba(0,0,0,.2); transform: translateY(-1px); }
+  .px-ed__btn svg { width: 11px; height: 11px; }
+
+  @media (max-width: 900px) {
+    .px-ed { grid-template-columns: 1fr; }
+    .px-ed--image-right .px-ed__media { order: 0; }
+    .px-ed__media { min-height: 70vw; }
+  }
+</style>
+
+<div class="px-ed{% if section.settings.image_position == 'right' %} px-ed--image-right{% endif %}">
+  <div class="px-ed__media">
+    {%- if section.settings.image != blank -%}
+      {{
+        section.settings.image
+        | image_url: width: 1600
+        | image_tag:
+          loading: 'lazy',
+          widths: '600, 900, 1200, 1600',
+          sizes: '(min-width: 901px) 50vw, 100vw',
+          alt: section.settings.image.alt
+      }}
+    {%- else -%}
+      {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+    {%- endif -%}
+  </div>
+
+  <div class="px-ed__copy">
+    {%- if section.settings.label != blank -%}
+      <div class="px-ed__label px-reveal">{{ section.settings.label | escape }}</div>
+    {%- endif -%}
+
+    {%- if section.settings.heading != blank -%}
+      <h2 class="px-ed__heading px-reveal">{{ section.settings.heading }}</h2>
+    {%- endif -%}
+
+    {%- if section.settings.text != blank -%}
+      <div class="px-ed__text px-reveal">{{ section.settings.text }}</div>
+    {%- endif -%}
+
+    {%- if section.blocks.size > 0 -%}
+      <dl class="px-ed__specs px-reveal">
+        {%- for block in section.blocks -%}
+          <div {{ block.shopify_attributes }}>
+            <dt>{{ block.settings.label | escape }}</dt>
+            <dd>{{ block.settings.value | escape }}</dd>
+          </div>
+        {%- endfor -%}
+      </dl>
+    {%- endif -%}
+
+    {%- if section.settings.button_label != blank -%}
+      <a href="{{ section.settings.button_url | default: routes.all_products_collection_url }}" class="px-ed__btn px-reveal">
+        {{ section.settings.button_label | escape }}
+        {%- render 'px-icon', icon: 'arrow-right' -%}
+      </a>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Portix Editorial",
+  "tag": "section",
+  "class": "section",
+  "max_blocks": 8,
+  "settings": [
+    { "type": "image_picker", "id": "image", "label": "Image" },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Image position",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    { "type": "text", "id": "label", "label": "Eyebrow label", "default": "Craftsmanship" },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "info": "Use italics to highlight words in the accent colour.",
+      "default": "Designed to <em>elevate every space.</em>"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>The NordLight™ pairs a matte shade with a brushed metal collar. It works above a kitchen island as naturally as over a dining table.</p>"
+    },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Shop NordLight™" },
+    { "type": "url", "id": "button_url", "label": "Button link" }
+  ],
+  "blocks": [
+    {
+      "type": "spec",
+      "name": "Spec",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Label", "default": "Material" },
+        { "type": "text", "id": "value", "label": "Value", "default": "Iron + brass" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Portix Editorial",
+      "blocks": [
+        { "type": "spec", "settings": { "label": "Material", "value": "Iron + brass" } },
+        { "type": "spec", "settings": { "label": "Colours", "value": "Black · Grey · Orange" } },
+        { "type": "spec", "settings": { "label": "Bulb", "value": "E27, dimmable" } },
+        { "type": "spec", "settings": { "label": "Price", "value": "From €44,99" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

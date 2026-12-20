@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "hero": { "type": "portix-hero", "settings": {} },
+    "ticker": { "type": "portix-ticker", "settings": {} },
+    "products": { "type": "portix-products", "settings": { "view_all_url": "/collections/all" } },
+    "collections": { "type": "portix-collections", "settings": {} },
+    "editorial": { "type": "portix-editorial", "settings": {} },
+    "trust": { "type": "portix-trust-badges", "settings": {} }
+  },
+  "order": ["hero", "ticker", "products", "collections", "editorial", "trust"]
+}

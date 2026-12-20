@@ -1,0 +1,108 @@
+{%- comment -%}
+  Portix Trust Badges — row of short reassurance messages with icons.
+  Each badge is a block (icon, title, subtitle).
+{%- endcomment -%}
+
+<style>
+  .px-trust {
+    display: grid;
+    grid-template-columns: repeat({{ section.blocks.size | at_least: 1 }}, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--px-paper);
+    border-bottom: 1px solid var(--px-line);
+  }
+  .px-trust__item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.6rem clamp(1.5rem,3vw,3rem);
+    border-right: 1px solid var(--px-line);
+    transition: background .2s;
+  }
+  .px-trust__item:last-child { border-right: none; }
+  .px-trust__item:hover { background: var(--px-cream); }
+  .px-trust__icon {
+    width: 28px; height: 28px;
+    flex-shrink: 0;
+    color: var(--px-muted);
+    stroke-width: 1.25;
+  }
+  .px-trust__title {
+    margin-bottom: .15rem;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--px-ink);
+  }
+  .px-trust__sub {
+    font-family: var(--px-font-body);
+    font-size: .75rem;
+    color: var(--px-muted);
+  }
+  @media (max-width: 640px) {
+    .px-trust { grid-template-columns: 1fr; }
+    .px-trust__item { border-right: none; border-bottom: 1px solid var(--px-line); }
+    .px-trust__item:last-child { border-bottom: none; }
+  }
+</style>
+
+{%- if section.blocks.size > 0 -%}
+  <ul class="px-trust">
+    {%- for block in section.blocks -%}
+      <li class="px-trust__item" {{ block.shopify_attributes }}>
+        {%- render 'px-icon', icon: block.settings.icon, class: 'px-trust__icon' -%}
+        <div>
+          <div class="px-trust__title">{{ block.settings.title | escape }}</div>
+          {%- if block.settings.subtitle != blank -%}
+            <div class="px-trust__sub">{{ block.settings.subtitle | escape }}</div>
+          {%- endif -%}
+        </div>
+      </li>
+    {%- endfor -%}
+  </ul>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Portix Trust Badges",
+  "tag": "section",
+  "class": "section",
+  "max_blocks": 4,
+  "blocks": [
+    {
+      "type": "badge",
+      "name": "Badge",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "shipping", "label": "Shipping" },
+            { "value": "lock", "label": "Secure" },
+            { "value": "returns", "label": "Returns" },
+            { "value": "check", "label": "Check" }
+          ],
+          "default": "check"
+        },
+        { "type": "text", "id": "title", "label": "Title", "default": "Badge title" },
+        { "type": "text", "id": "subtitle", "label": "Subtitle" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Portix Trust Badges",
+      "blocks": [
+        { "type": "badge", "settings": { "icon": "shipping", "title": "Free shipping", "subtitle": "Worldwide, on every order" } },
+        { "type": "badge", "settings": { "icon": "lock", "title": "Secure payment", "subtitle": "Encrypted checkout" } },
+        { "type": "badge", "settings": { "icon": "returns", "title": "30-day returns", "subtitle": "Change your mind, no problem" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

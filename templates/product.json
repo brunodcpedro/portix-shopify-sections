@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "main": {
+      "type": "portix-product",
+      "blocks": {
+        "trust-1": { "type": "trust_item", "settings": { "icon": "shipping", "text": "Free worldwide shipping" } },
+        "trust-2": { "type": "trust_item", "settings": { "icon": "lock", "text": "Secure, encrypted checkout" } },
+        "trust-3": { "type": "trust_item", "settings": { "icon": "returns", "text": "30-day returns" } }
+      },
+      "block_order": ["trust-1", "trust-2", "trust-3"],
+      "settings": {}
+    }
+  },
+  "order": ["main"]
+}

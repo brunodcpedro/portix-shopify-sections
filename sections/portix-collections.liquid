@@ -1,0 +1,204 @@
+{%- comment -%}
+  Portix Collections — large image cards linking to collections (homepage).
+  Each card is a block, so merchants can add, remove and reorder cards.
+{%- endcomment -%}
+
+<style>
+  .px-colls { border-top: 1px solid var(--px-line); }
+  .px-colls__grid {
+    display: grid;
+    grid-template-columns: repeat({{ section.settings.columns }}, 1fr);
+    gap: 1px;
+    background: var(--px-line);
+  }
+  .px-coll {
+    position: relative;
+    display: grid;
+    min-height: {{ section.settings.card_height }}px;
+    overflow: hidden;
+    background: #ece8e0;
+    color: #fff;
+    text-decoration: none;
+  }
+  .px-coll > * { grid-area: 1 / 1; }
+  .px-coll__img,
+  .px-coll .placeholder-svg {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .9s var(--px-ease-soft);
+  }
+  .px-coll:hover .px-coll__img { transform: scale(1.04); }
+  .px-coll__grad {
+    z-index: 1;
+    background: linear-gradient(to top, rgba(14,12,10,.65) 0%, rgba(14,12,10,.1) 60%, transparent 100%);
+    pointer-events: none;
+  }
+  .px-coll__body { position: relative; z-index: 2; align-self: end; padding: 2.5rem; }
+  .px-coll__n {
+    font-family: var(--px-font-display);
+    font-size: clamp(5rem,10vw,10rem);
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: -.04em;
+    color: rgba(255,255,255,.18);
+    margin-bottom: .2rem;
+  }
+  .px-coll__label {
+    margin-bottom: .5rem;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.75);
+  }
+  .px-coll__title {
+    font-family: var(--px-font-display);
+    font-size: clamp(2.2rem,4vw,3.5rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -.02em;
+    color: #fff;
+    margin: 0 0 .65rem;
+  }
+  .px-coll__sub {
+    margin: 0 0 1.5rem;
+    font-family: var(--px-font-body);
+    font-size: .8rem;
+    line-height: 1.7;
+    color: rgba(255,255,255,.6);
+  }
+  .px-coll__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem 1.4rem;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.8);
+    border: 1px solid rgba(255,255,255,.35);
+    transition: color .2s, border-color .2s, transform .15s;
+  }
+  .px-coll:hover .px-coll__cta { color: #fff; border-color: rgba(255,255,255,.7); transform: translateY(-1px); }
+  .px-coll__cta svg { width: 11px; height: 11px; }
+
+  @media (max-width: 900px) {
+    .px-colls__grid { grid-template-columns: 1fr; }
+    .px-coll { min-height: 360px; }
+  }
+</style>
+
+<div class="px-colls">
+  <div class="px-colls__grid">
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign target = block.settings.collection
+        assign link = block.settings.link | default: target.url | default: routes.all_products_collection_url
+        assign title = block.settings.title | default: target.title
+        assign image = block.settings.image | default: target.image
+        assign number = forloop.index | prepend: '0' | slice: -2, 2
+      -%}
+      <a href="{{ link }}" class="px-coll" {{ block.shopify_attributes }}>
+        {%- if image != blank -%}
+          {{
+            image
+            | image_url: width: 1600
+            | image_tag:
+              class: 'px-coll__img',
+              loading: 'lazy',
+              widths: '600, 900, 1200, 1600',
+              sizes: '(min-width: 901px) 50vw, 100vw',
+              alt: ''
+          }}
+        {%- else -%}
+          {{ 'collection-1' | placeholder_svg_tag: 'placeholder-svg' }}
+        {%- endif -%}
+        <div class="px-coll__grad"></div>
+
+        <div class="px-coll__body px-reveal">
+          {%- if section.settings.show_numbers -%}
+            <div class="px-coll__n" aria-hidden="true">{{ number }}</div>
+          {%- endif -%}
+          <div class="px-coll__label">Collection</div>
+          <h2 class="px-coll__title">{{ title | escape }}</h2>
+          {%- if block.settings.subtitle != blank -%}
+            <p class="px-coll__sub">{{ block.settings.subtitle | escape }}</p>
+          {%- endif -%}
+          {%- if block.settings.button_label != blank -%}
+            <span class="px-coll__cta">
+              {{ block.settings.button_label | escape }}
+              {%- render 'px-icon', icon: 'arrow-right' -%}
+            </span>
+          {%- endif -%}
+        </div>
+      </a>
+    {%- endfor -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Portix Collections",
+  "tag": "section",
+  "class": "section",
+  "max_blocks": 4,
+  "settings": [
+    {
+      "type": "range",
+      "id": "columns",
+      "label": "Columns on desktop",
+      "min": 1, "max": 4, "step": 1,
+      "default": 2
+    },
+    {
+      "type": "range",
+      "id": "card_height",
+      "label": "Card height",
+      "min": 360, "max": 800, "step": 20, "unit": "px",
+      "default": 560
+    },
+    { "type": "checkbox", "id": "show_numbers", "label": "Show large numbers (01, 02…)", "default": true }
+  ],
+  "blocks": [
+    {
+      "type": "card",
+      "name": "Collection card",
+      "settings": [
+        { "type": "collection", "id": "collection", "label": "Collection" },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "Optional. Defaults to the collection image."
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "info": "Optional. Defaults to the collection title."
+        },
+        { "type": "text", "id": "subtitle", "label": "Subtitle" },
+        { "type": "text", "id": "button_label", "label": "Button label", "default": "Explore" },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link",
+          "info": "Optional. Defaults to the collection page."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Portix Collections",
+      "blocks": [
+        { "type": "card", "settings": { "title": "Minimalist", "subtitle": "Pendant · Floor · Table lamps" } },
+        { "type": "card", "settings": { "title": "Handcraft", "subtitle": "Stained glass · Handcraft lights" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

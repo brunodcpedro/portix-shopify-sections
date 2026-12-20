@@ -1,0 +1,174 @@
+/* ==========================================================================
+   Portix — shared design tokens and utilities
+   Loaded once from layout/theme.liquid (see README → Installation).
+   ========================================================================== */
+
+:root {
+  --px-ink: #1a1816;
+  --px-ink-deep: #0e0c0a;
+  --px-paper: #ffffff;
+  --px-cream: #f8f6f3;
+  --px-accent: #8b6245;
+  --px-accent-dark: #7a5438;
+  --px-muted: #a09890;
+  --px-text-soft: #6b6560;
+  --px-line: rgba(0, 0, 0, .06);
+  --px-line-strong: rgba(0, 0, 0, .12);
+
+  --px-font-display: "Cormorant", Georgia, serif;
+  --px-font-body: "DM Sans", system-ui, sans-serif;
+
+  --px-ease-out: cubic-bezier(.16, 1, .3, 1);
+  --px-ease-soft: cubic-bezier(.25, .46, .45, .94);
+
+  --px-gutter: clamp(1.5rem, 5vw, 5rem);
+}
+
+/* Dawn sets italic on some elements globally; Portix text is upright by default. */
+[class^="px-"], [class*=" px-"] { font-style: normal; }
+
+/* Screen-reader-only text */
+.px-visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Visible keyboard focus everywhere */
+.px-focus:focus-visible,
+[class^="px-"] a:focus-visible,
+[class^="px-"] button:focus-visible {
+  outline: 1px solid var(--px-accent);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Scroll reveal
+   Content is only hidden once JavaScript has confirmed it can reveal it
+   (html.px-js). Without JS, or with reduced motion, everything stays visible.
+   -------------------------------------------------------------------------- */
+.px-js .px-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity .7s var(--px-ease-out), transform .7s var(--px-ease-out);
+}
+.px-js .px-reveal.is-visible { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .px-js .px-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Shared product card (snippets/px-product-card.liquid)
+   -------------------------------------------------------------------------- */
+.px-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--px-line);
+}
+@media (max-width: 989px) { .px-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.px-card {
+  background: var(--px-paper);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.px-card__media {
+  position: relative;
+  overflow: hidden;
+  background: var(--px-cream);
+  aspect-ratio: 1 / 1;
+}
+.px-card__media-link { position: absolute; inset: 0; display: block; }
+.px-card__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  filter: saturate(.9) brightness(.97);
+  transition: transform .8s var(--px-ease-soft), filter .5s;
+}
+.px-card:hover .px-card__media img { transform: scale(1.06); filter: none; }
+
+.px-card__badge {
+  position: absolute;
+  top: .85rem; left: .85rem;
+  z-index: 2;
+  font-family: var(--px-font-body);
+  font-size: 8.5px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  background: var(--px-ink);
+  color: #fff;
+  padding: .22rem .7rem;
+  pointer-events: none;
+}
+.px-card__actions {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 3;
+  margin: 0;
+  transform: translateY(100%);
+  transition: transform .3s var(--px-ease-out);
+}
+.px-card:hover .px-card__actions,
+.px-card:focus-within .px-card__actions { transform: none; }
+/* Touch screens have no hover: keep the button reachable. */
+@media (hover: none) { .px-card__actions { transform: none; } }
+
+.px-card__add {
+  width: 100%;
+  padding: .85rem;
+  font-family: var(--px-font-body);
+  font-size: 9.5px;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  background: var(--px-ink);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  transition: background .2s;
+}
+.px-card__add:hover { background: var(--px-ink-deep); }
+.px-card__add[disabled] { opacity: .5; cursor: not-allowed; }
+
+.px-card__info {
+  display: block;
+  padding: 1.25rem 1.4rem 1.5rem;
+  border-top: 1px solid var(--px-line);
+  text-decoration: none;
+  transition: background .25s;
+}
+.px-card:hover .px-card__info { background: var(--px-cream); }
+.px-card__brand {
+  font-family: var(--px-font-body);
+  font-size: 9px;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: var(--px-muted);
+  margin-bottom: .4rem;
+}
+.px-card__name {
+  font-family: var(--px-font-display);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--px-ink);
+  margin: 0 0 .5rem;
+  transition: color .2s;
+}
+.px-card:hover .px-card__name { color: var(--px-accent); }
+.px-card__price {
+  font-family: var(--px-font-body);
+  font-size: .875rem;
+  font-weight: 300;
+  color: var(--px-ink);
+}
+.px-card__price s { color: var(--px-muted); margin-right: .4rem; }

@@ -1,0 +1,221 @@
+{%- comment -%}
+  Portix Collection — collection (product listing) page.
+  Used by templates/collection.json.
+{%- endcomment -%}
+
+<style>
+  .px-col-page { background: var(--px-paper); min-height: 100vh; }
+
+  .px-col-hero {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--px-ink);
+    background-size: cover;
+    background-repeat: no-repeat;
+    padding: clamp(4rem,8vw,8rem) var(--px-gutter) clamp(3rem,6vw,6rem);
+  }
+  .px-col-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(14,12,10,{{ section.settings.overlay_opacity | divided_by: 100.0 }});
+    pointer-events: none;
+  }
+  .px-col-hero > * { position: relative; z-index: 1; }
+  .px-col-hero__label {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: 1rem;
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.5);
+  }
+  .px-col-hero__label::before {
+    content: "";
+    width: 18px; height: 1px;
+    background: rgba(255,255,255,.3);
+  }
+  .px-col-hero__title {
+    font-family: var(--px-font-display);
+    font-size: clamp(2.5rem,6vw,5rem);
+    font-weight: 300;
+    letter-spacing: -.02em;
+    line-height: 1;
+    color: #fff;
+    margin: 0 0 1rem;
+  }
+  .px-col-hero__count {
+    font-family: var(--px-font-body);
+    font-size: .8rem;
+    color: rgba(255,255,255,.45);
+  }
+
+  .px-col-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .75rem;
+    padding: 1.2rem var(--px-gutter);
+    border-bottom: 1px solid var(--px-line);
+  }
+  .px-col-sort-label,
+  .px-col-sort {
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--px-text-soft);
+  }
+  .px-col-sort {
+    background: none;
+    border: 1px solid rgba(0,0,0,.1);
+    padding: .5rem 1rem;
+    cursor: pointer;
+  }
+
+  .px-col-empty {
+    padding: 6rem 2rem;
+    text-align: center;
+    font-family: var(--px-font-display);
+    font-size: 1.5rem;
+    font-weight: 300;
+    color: var(--px-muted);
+  }
+
+  .px-col-pagination {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: 4rem 2rem;
+    border-top: 1px solid var(--px-line);
+  }
+  .px-col-pagination a,
+  .px-col-pagination span {
+    font-family: var(--px-font-body);
+    font-size: 9.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--px-text-soft);
+    text-decoration: none;
+    padding: .6rem 1rem;
+    border: 1px solid rgba(0,0,0,.1);
+    transition: color .2s, border-color .2s;
+  }
+  .px-col-pagination a:hover { color: var(--px-ink); border-color: var(--px-ink); }
+  .px-col-pagination [aria-current] { background: var(--px-ink); color: #fff; border-color: var(--px-ink); }
+</style>
+
+{%- paginate collection.products by section.settings.products_per_page -%}
+  <div class="px-col-page">
+
+    {%- liquid
+      if section.settings.hero_image != blank
+        assign hero_image = section.settings.hero_image
+      elsif collection.image != blank
+        assign hero_image = collection.image
+      endif
+    -%}
+    <div
+      class="px-col-hero"
+      {% if hero_image %}
+        style="background-image: url('{{ hero_image | image_url: width: 2400 }}'); background-position: {{ hero_image.presentation.focal_point | default: 'center 50%' }};"
+      {% endif %}
+    >
+      {%- if section.settings.label != blank -%}
+        <div class="px-col-hero__label">{{ section.settings.label | escape }}</div>
+      {%- endif -%}
+      <h1 class="px-col-hero__title">{{ collection.title | escape }}</h1>
+      <div class="px-col-hero__count">
+        {{ collection.products_count }} {{ collection.products_count | pluralize: 'object', 'objects' }}
+      </div>
+    </div>
+
+    {%- if collection.sort_options.size > 0 -%}
+      <form class="px-col-toolbar" method="get" action="{{ collection.url }}">
+        {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
+        <label class="px-col-sort-label" for="px-sort-{{ section.id }}">Sort by</label>
+        <select class="px-col-sort" id="px-sort-{{ section.id }}" name="sort_by" onchange="this.form.submit()">
+          {%- for option in collection.sort_options -%}
+            <option value="{{ option.value | escape }}" {% if option.value == sort_by %}selected{% endif %}>
+              {{ option.name | escape }}
+            </option>
+          {%- endfor -%}
+        </select>
+        <noscript><button type="submit" class="px-col-sort">Apply</button></noscript>
+      </form>
+    {%- endif -%}
+
+    {%- if collection.products.size > 0 -%}
+      <div class="px-grid">
+        {%- for product in collection.products -%}
+          {%- liquid
+            assign loading = 'lazy'
+            if forloop.index <= 4
+              assign loading = 'eager'
+            endif
+          -%}
+          {%- render 'px-product-card', product: product, brand_label: section.settings.card_label, image_loading: loading -%}
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      <p class="px-col-empty">No products found.</p>
+    {%- endif -%}
+
+    {%- if paginate.pages > 1 -%}
+      <nav class="px-col-pagination" aria-label="Pagination">
+        {%- if paginate.previous -%}
+          <a href="{{ paginate.previous.url }}" rel="prev">← Prev</a>
+        {%- endif -%}
+        {%- for part in paginate.parts -%}
+          {%- if part.is_link -%}
+            <a href="{{ part.url }}">{{ part.title }}</a>
+          {%- elsif part.title == paginate.current_page -%}
+            <span aria-current="page">{{ part.title }}</span>
+          {%- else -%}
+            <span>{{ part.title }}</span>
+          {%- endif -%}
+        {%- endfor -%}
+        {%- if paginate.next -%}
+          <a href="{{ paginate.next.url }}" rel="next">Next →</a>
+        {%- endif -%}
+      </nav>
+    {%- endif -%}
+
+  </div>
+{%- endpaginate -%}
+
+{% schema %}
+{
+  "name": "Portix Collection",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "hero_image",
+      "label": "Hero image",
+      "info": "Falls back to the collection image. Set a focal point on the image to control cropping."
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Hero overlay opacity",
+      "min": 0, "max": 90, "step": 5, "unit": "%",
+      "default": 60
+    },
+    { "type": "text", "id": "label", "label": "Hero label", "default": "Portix™ — NordLight™" },
+    { "type": "text", "id": "card_label", "label": "Card label", "default": "Portix™ — Lighting" },
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "Products per page",
+      "min": 8, "max": 48, "step": 4,
+      "default": 24
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,475 @@
+{%- comment -%}
+  Portix Hero — full-height slideshow.
+
+  - Autoplay with progress bar; pauses on hover, on keyboard focus and when
+    the tab is hidden. No autoplay for users who prefer reduced motion.
+  - Arrow keys work only while focus is inside the slideshow.
+  - Controls are hidden when there is a single slide.
+  - Each slide image follows the focal point set in Shopify admin, which
+    fixes awkward crops on mobile without per-slide CSS.
+{%- endcomment -%}
+
+{%- assign slide_count = section.blocks.size -%}
+
+<style>
+  .px-hero {
+    position: relative;
+    height: 92vh;
+    min-height: 560px;
+    overflow: hidden;
+    background: #080808;
+  }
+  .px-hero:focus-visible { outline: 1px solid rgba(255,255,255,.5); outline-offset: -4px; }
+
+  .px-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .9s ease, visibility .9s;
+  }
+  .px-slide.is-active { opacity: 1; visibility: visible; }
+
+  .px-slide__img { position: absolute; inset: 0; overflow: hidden; background: #1a1410; }
+  .px-slide__img img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transform: scale(1.04);
+    filter: brightness(.62) saturate(.88);
+    transition: transform 9s ease;
+  }
+  .px-slide.is-active .px-slide__img img { transform: scale(1); }
+  .px-slide__grad {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(8,8,8,.85) 0%, rgba(8,8,8,.25) 50%, rgba(8,8,8,.05) 100%);
+    pointer-events: none;
+  }
+
+  .px-slide__body {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2rem;
+    padding: clamp(2.5rem,5vw,5rem) var(--px-gutter);
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity .7s ease .3s, transform .7s ease .3s;
+  }
+  .px-slide.is-active .px-slide__body { opacity: 1; transform: none; }
+  .px-slide__left { max-width: 540px; }
+  .px-slide__tag {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    margin-bottom: 1rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.55);
+  }
+  .px-slide__tag::before { content: ""; width: 18px; height: 1px; background: rgba(255,255,255,.28); }
+  .px-slide__heading {
+    font-family: var(--px-font-display);
+    font-size: clamp(2.8rem,6vw,5.5rem);
+    font-weight: 300;
+    line-height: .95;
+    letter-spacing: -.02em;
+    color: #fff;
+    margin: 0 0 1.5rem;
+  }
+  .px-slide__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+  .px-hero-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .85rem 2rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background .2s, border-color .2s, color .2s, transform .15s;
+  }
+  .px-hero-btn:hover { transform: translateY(-1px); }
+  .px-hero-btn svg { width: 12px; height: 12px; }
+  .px-hero-btn--solid { background: #fff; color: var(--px-ink); border: 1px solid #fff; }
+  .px-hero-btn--ghost { background: transparent; color: rgba(255,255,255,.8); border: 1px solid rgba(255,255,255,.35); }
+  .px-hero-btn--ghost:hover { color: #fff; border-color: rgba(255,255,255,.7); }
+
+  .px-slide__right { text-align: right; padding-bottom: 5rem; }
+  .px-slide__pname {
+    margin-bottom: .4rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.45);
+  }
+  .px-slide__price {
+    font-family: var(--px-font-display);
+    font-size: 1.8rem;
+    font-weight: 300;
+    color: rgba(255,255,255,.7);
+  }
+
+  .px-hero__arrows {
+    position: absolute;
+    right: var(--px-gutter);
+    bottom: 2rem;
+    z-index: 10;
+    display: flex;
+    gap: .5rem;
+  }
+  .px-hero__arrow {
+    display: grid;
+    place-items: center;
+    width: 46px; height: 46px;
+    color: rgba(255,255,255,.75);
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.3);
+    cursor: pointer;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .px-hero__arrow:hover { color: #fff; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.6); }
+  .px-hero__arrow svg { width: 16px; height: 16px; }
+
+  .px-hero__counter {
+    position: absolute;
+    top: clamp(1.5rem,3vw,3rem);
+    right: var(--px-gutter);
+    z-index: 10;
+    display: flex;
+    gap: .5rem;
+    font-family: var(--px-font-body);
+    font-size: 10px;
+    letter-spacing: .2em;
+    color: rgba(255,255,255,.4);
+  }
+  .px-hero__counter-current { color: rgba(255,255,255,.8); }
+
+  .px-hero__progress {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 10;
+    height: 2px;
+    overflow: hidden;
+    background: rgba(255,255,255,.08);
+  }
+  .px-hero__progress-bar { width: 0; height: 100%; background: rgba(255,255,255,.4); }
+
+  .px-hero__scroll {
+    position: absolute;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .6rem;
+    pointer-events: none;
+  }
+  .px-hero__scroll-line {
+    width: 1px; height: 42px;
+    background: linear-gradient(to bottom, transparent, rgba(255,255,255,.25));
+    animation: px-scroll-pulse 2.2s ease-in-out infinite;
+  }
+  .px-hero__scroll-text {
+    font-family: var(--px-font-body);
+    font-size: 9px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.3);
+    writing-mode: vertical-lr;
+    transform: rotate(180deg);
+  }
+  @keyframes px-scroll-pulse {
+    0%, 100% { opacity: .4; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(5px); }
+  }
+
+  @media (max-width: 749px) {
+    .px-hero { height: {{ section.settings.mobile_height }}svh; min-height: 460px; }
+    .px-slide__heading { font-size: clamp(2.4rem,9vw,3.5rem); }
+    .px-slide__right, .px-hero__scroll { display: none; }
+    .px-slide__body { padding-bottom: 6.5rem; }
+    .px-hero__arrows { right: 1.5rem; bottom: 1.5rem; }
+    .px-hero__arrow { width: 42px; height: 42px; }
+    .px-hero__counter { top: 1.5rem; right: 1.5rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .px-slide, .px-slide__body, .px-slide__img img { transition: none; }
+    .px-slide__img img { transform: none; }
+    .px-hero__scroll-line { animation: none; }
+  }
+</style>
+
+<section
+  class="px-hero"
+  id="px-hero-{{ section.id }}"
+  aria-roledescription="carousel"
+  aria-label="{{ section.settings.aria_label | escape }}"
+  {% if slide_count > 1 %}tabindex="0"{% endif %}
+  data-interval="{{ section.settings.interval | times: 1000 }}"
+>
+  {%- for block in section.blocks -%}
+    <div
+      class="px-slide{% if forloop.first %} is-active{% endif %}"
+      role="group"
+      aria-roledescription="slide"
+      aria-label="{{ forloop.index }} of {{ slide_count }}"
+      {% unless forloop.first %}aria-hidden="true"{% endunless %}
+      {{ block.shopify_attributes }}
+    >
+      <div class="px-slide__img">
+        {%- if block.settings.image != blank -%}
+          {%- liquid
+            assign loading = 'lazy'
+            if forloop.first
+              assign loading = 'eager'
+            endif
+            assign focal = block.settings.image.presentation.focal_point | default: 'center center'
+            assign img_style = 'object-position: ' | append: focal
+          -%}
+          {{
+            block.settings.image
+            | image_url: width: 2400
+            | image_tag:
+              loading: loading,
+              widths: '750, 1100, 1500, 1800, 2400',
+              sizes: '100vw',
+              alt: block.settings.image.alt,
+              style: img_style
+          }}
+        {%- endif -%}
+      </div>
+      <div class="px-slide__grad"></div>
+
+      <div class="px-slide__body">
+        <div class="px-slide__left">
+          {%- if block.settings.tag != blank -%}
+            <div class="px-slide__tag">{{ block.settings.tag | escape }}</div>
+          {%- endif -%}
+
+          {%- comment -%} One <h1> per page: only the first slide uses it. {%- endcomment -%}
+          {%- if forloop.first -%}
+            <h1 class="px-slide__heading">{{ block.settings.heading | escape | newline_to_br }}</h1>
+          {%- else -%}
+            <h2 class="px-slide__heading">{{ block.settings.heading | escape | newline_to_br }}</h2>
+          {%- endif -%}
+
+          <div class="px-slide__actions">
+            {%- if block.settings.btn_primary_label != blank -%}
+              <a href="{{ block.settings.btn_primary_url | default: routes.all_products_collection_url }}" class="px-hero-btn px-hero-btn--solid">
+                {{ block.settings.btn_primary_label | escape }}
+                {%- render 'px-icon', icon: 'arrow-right' -%}
+              </a>
+            {%- endif -%}
+            {%- if block.settings.btn_secondary_label != blank -%}
+              <a href="{{ block.settings.btn_secondary_url | default: routes.all_products_collection_url }}" class="px-hero-btn px-hero-btn--ghost">
+                {{ block.settings.btn_secondary_label | escape }}
+              </a>
+            {%- endif -%}
+          </div>
+        </div>
+
+        {%- if block.settings.price != blank -%}
+          <div class="px-slide__right">
+            <div class="px-slide__pname">{{ block.settings.product_name | escape }}</div>
+            <div class="px-slide__price">{{ block.settings.price | escape }}</div>
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  {%- endfor -%}
+
+  {%- if slide_count > 1 -%}
+    <div class="px-hero__arrows">
+      <button type="button" class="px-hero__arrow" data-px-prev aria-label="Previous slide">
+        {%- render 'px-icon', icon: 'arrow-left' -%}
+      </button>
+      <button type="button" class="px-hero__arrow" data-px-next aria-label="Next slide">
+        {%- render 'px-icon', icon: 'arrow-right' -%}
+      </button>
+    </div>
+
+    <div class="px-hero__counter" aria-hidden="true">
+      <span class="px-hero__counter-current" data-px-current>01</span>
+      <span>/</span>
+      <span>{% if slide_count < 10 %}0{% endif %}{{ slide_count }}</span>
+    </div>
+
+    <div class="px-hero__progress" aria-hidden="true">
+      <div class="px-hero__progress-bar" data-px-bar></div>
+    </div>
+  {%- endif -%}
+
+  {%- if section.settings.show_scroll_hint -%}
+    <div class="px-hero__scroll" aria-hidden="true">
+      <div class="px-hero__scroll-line"></div>
+      <span class="px-hero__scroll-text">Scroll</span>
+    </div>
+  {%- endif -%}
+</section>
+
+<script>
+  (function () {
+    var hero = document.getElementById('px-hero-{{ section.id }}');
+    if (!hero) return;
+
+    var slides = hero.querySelectorAll('.px-slide');
+    var total = slides.length;
+    if (total < 2) return;
+
+    var bar = hero.querySelector('[data-px-bar]');
+    var counter = hero.querySelector('[data-px-current]');
+    var interval = parseInt(hero.dataset.interval, 10) || 5000;
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var current = 0;
+    var timer = null;
+
+    function goTo(n) {
+      slides[current].classList.remove('is-active');
+      slides[current].setAttribute('aria-hidden', 'true');
+      current = (n + total) % total;
+      slides[current].classList.add('is-active');
+      slides[current].removeAttribute('aria-hidden');
+      counter.textContent = String(current + 1).padStart(2, '0');
+      play();
+    }
+
+    function stop() {
+      clearTimeout(timer);
+      timer = null;
+      bar.style.transition = 'none';
+      bar.style.width = '0%';
+    }
+
+    function play() {
+      stop();
+      if (reduceMotion) return;
+      bar.getBoundingClientRect(); /* restart the CSS transition */
+      bar.style.transition = 'width ' + interval + 'ms linear';
+      bar.style.width = '100%';
+      timer = setTimeout(function () { goTo(current + 1); }, interval);
+    }
+
+    hero.querySelector('[data-px-next]').addEventListener('click', function () { goTo(current + 1); });
+    hero.querySelector('[data-px-prev]').addEventListener('click', function () { goTo(current - 1); });
+
+    /* Arrow keys only while the slideshow has focus — never hijack the page. */
+    hero.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1); }
+    });
+
+    /* Swipe on touch screens */
+    var touchX = null;
+    hero.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
+    hero.addEventListener('touchend', function (e) {
+      if (touchX === null) return;
+      var dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 50) goTo(current + (dx < 0 ? 1 : -1));
+      touchX = null;
+    }, { passive: true });
+
+    hero.addEventListener('mouseenter', stop);
+    hero.addEventListener('mouseleave', play);
+    hero.addEventListener('focusin', stop);
+    hero.addEventListener('focusout', function (e) {
+      if (!hero.contains(e.relatedTarget)) play();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { stop(); } else { play(); }
+    });
+
+    /* Theme Editor: jump to the slide being edited. */
+    document.addEventListener('shopify:block:select', function (e) {
+      var index = Array.prototype.indexOf.call(slides, e.target);
+      if (index > -1) { goTo(index); stop(); }
+    });
+
+    play();
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Portix Hero",
+  "tag": "div",
+  "class": "section",
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "range",
+      "id": "interval",
+      "label": "Seconds per slide",
+      "min": 3, "max": 10, "step": 1, "unit": "s",
+      "default": 5
+    },
+    {
+      "type": "range",
+      "id": "mobile_height",
+      "label": "Height on mobile",
+      "info": "Percentage of the screen height.",
+      "min": 50, "max": 100, "step": 5, "unit": "%",
+      "default": 80
+    },
+    { "type": "checkbox", "id": "show_scroll_hint", "label": "Show \"Scroll\" hint", "default": true },
+    { "type": "text", "id": "aria_label", "label": "Accessible name", "default": "Featured collection" }
+  ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "Slide",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "Set a focal point on the image in Shopify to control how it crops on mobile."
+        },
+        { "type": "text", "id": "tag", "label": "Tag line", "default": "Portix™ — Lighting Collection" },
+        { "type": "textarea", "id": "heading", "label": "Heading", "default": "Light that\nlives." },
+        { "type": "text", "id": "btn_primary_label", "label": "Primary button label", "default": "Shop now" },
+        { "type": "url", "id": "btn_primary_url", "label": "Primary button link" },
+        { "type": "text", "id": "btn_secondary_label", "label": "Secondary button label", "default": "View all" },
+        { "type": "url", "id": "btn_secondary_url", "label": "Secondary button link" },
+        { "type": "text", "id": "product_name", "label": "Product name (bottom right)", "default": "NordLight™ 1.8" },
+        { "type": "text", "id": "price", "label": "Price (bottom right)", "default": "€109,99" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Portix Hero",
+      "blocks": [
+        {
+          "type": "slide",
+          "settings": {
+            "tag": "NordLight™ — 2026 Collection",
+            "heading": "Light that\nlives.",
+            "btn_primary_url": "/collections/all",
+            "btn_secondary_url": "/collections/all"
+          }
+        },
+        {
+          "type": "slide",
+          "settings": {
+            "tag": "Handcraft — Stained glass",
+            "heading": "Made slowly.\nMeant to last."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
